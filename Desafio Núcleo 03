@@ -1,0 +1,310 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+// NÍVEL 1 - CLASSES E OBJETOS
+
+class Cliente(
+    val nome: String,
+    val cpf: String
+)
+
+// NÍVEL 4 - CLASSE TRANSAÇÃO
+
+data class Transacao(
+    val tipo: String,
+    val valor: Double,
+    val dataHora: LocalDateTime = LocalDateTime.now()
+)
+
+// NÍVEL 2 - ENCAPSULAMENTO
+
+open class Conta(
+    val numero: Int,
+    val titular: Cliente
+) {
+    var saldo: Double = 0.0
+        protected set
+
+    // Histórico de transações
+    private val transacoes = mutableListOf<Transacao>()
+
+    protected fun registrarTransacao(
+        tipo: String,
+        valor: Double
+    ) {
+        transacoes.add(Transacao(tipo, valor))
+    }
+
+    // Depositar
+    open fun depositar(valor: Double) {
+        require(valor.isFinite() && valor > 0) {
+            "O depósito deve ser maior que zero!"
+        }
+
+        saldo += valor
+        registrarTransacao("Depósito", valor)
+
+        println("Depósito de R$ $valor realizado!")
+    }
+
+    // Sacar
+    open fun sacar(valor: Double) {
+        require(valor.isFinite() && valor > 0) {
+            "O saque deve ser maior que zero!"
+        }
+
+        require(valor <= saldo) {
+            "Saldo insuficiente!"
+        }
+
+        saldo -= valor
+        registrarTransacao("Saque", valor)
+
+        println("Saque de R$ $valor realizado!")
+    }
+
+    // Exibir extrato com histórico
+    fun exibir_extrato() {
+        println("\n========== EXTRATO ==========")
+        println("Titular: ${titular.nome}")
+        println("CPF: ${titular.cpf}")
+        println("Conta: $numero")
+        println("Saldo: R$ %.2f".format(saldo))
+
+        println("\nHistórico de transações:")
+
+        if (transacoes.isEmpty()) {
+            println("Nenhuma movimentação.")
+        } else {
+            val formato = DateTimeFormatter.ofPattern(
+                "dd/MM/yyyy HH:mm:ss"
+            )
+
+            for (transacao in transacoes) {
+                println(
+                    "${transacao.tipo} | " +
+                            "R$ %.2f".format(transacao.valor) +
+                            " | ${transacao.dataHora.format(formato)}"
+                )
+            }
+        }
+
+        println("=============================")
+    }
+}
+
+// NÍVEL 3 - HERANÇA
+
+class ContaCorrente(
+    numero: Int,
+    titular: Cliente,
+    val limite: Double
+) : Conta(numero, titular) {
+
+    init {
+        require(limite.isFinite() && limite >= 0) {
+            "Limite inválido!"
+        }
+    }
+
+    override fun sacar(valor: Double) {
+        require(valor.isFinite() && valor > 0) {
+            "Valor inválido!"
+        }
+
+        require(valor <= saldo + limite) {
+            "Limite insuficiente!"
+        }
+
+        saldo -= valor
+        registrarTransacao("Saque corrente", valor)
+
+        println("Saque realizado na conta corrente!")
+    }
+}
+
+class ContaPoupanca(
+    numero: Int,
+    titular: Cliente
+) : Conta(numero, titular) {
+
+    fun render_juros(taxa: Double) {
+        require(taxa.isFinite() && taxa >= 0) {
+            "Taxa inválida!"
+        }
+
+        val juros = saldo * taxa
+
+        saldo += juros
+        registrarTransacao("Juros", juros)
+
+        println("Juros aplicados com sucesso!")
+    }
+
+    override fun sacar(valor: Double) {
+        super.sacar(valor)
+    }
+}
+
+// NÍVEL 4 - CLASSE BANCO
+
+class Banco {
+
+    // Composição: banco possui uma lista de contas
+    private val contas = mutableListOf<Conta>()
+
+    // Abrir conta
+    fun abrir_conta(conta: Conta) {
+        require(contas.none { it.numero == conta.numero }) {
+            "Já existe uma conta com esse número!"
+        }
+
+        contas.add(conta)
+
+        println("Conta ${conta.numero} aberta com sucesso!")
+    }
+
+    // Buscar conta
+    fun buscar_conta(numero: Int): Conta? {
+        return contas.find { it.numero == numero }
+    }
+
+    // Transferir dinheiro
+    fun transferir(
+        origem: Conta,
+        destino: Conta,
+        valor: Double
+    ) {
+        require(contas.any { it === origem }) {
+            "Conta de origem não pertence ao banco!"
+        }
+
+        require(contas.any { it === destino }) {
+            "Conta de destino não pertence ao banco!"
+        }
+
+        require(origem !== destino) {
+            "Não é possível transferir para a mesma conta!"
+        }
+
+        require(valor.isFinite() && valor > 0) {
+            "Valor inválido para transferência!"
+        }
+
+        // Verifica as regras de saque da conta de origem
+        origem.sacar(valor)
+
+        // Deposita na conta de destino
+        destino.depositar(valor)
+
+        println("Transferência realizada com sucesso!")
+    }
+
+    // Polimorfismo
+    fun testarPolimorfismo(valor: Double) {
+        println("\n===== POLIMORFISMO =====")
+
+        for (conta in contas) {
+            try {
+                println("Conta: ${conta.numero}")
+                conta.sacar(valor)
+            } catch (e: IllegalArgumentException) {
+                println("Erro: ${e.message}")
+            }
+        }
+    }
+}
+
+// FUNÇÃO PRINCIPAL
+
+fun main() {
+
+    // Criando clientes
+    val cliente1 = Cliente(
+        "João Silva",
+        "12345678900"
+    )
+
+    val cliente2 = Cliente(
+        "Maria Souza",
+        "98765432100"
+    )
+
+    // Criando banco
+    val banco = Banco()
+
+    // Criando contas
+    val conta1 = ContaCorrente(
+        1001,
+        cliente1,
+        500.0
+    )
+
+    val conta2 = ContaPoupanca(
+        1002,
+        cliente2
+    )
+
+    // Abrindo contas
+    banco.abrir_conta(conta1)
+    banco.abrir_conta(conta2)
+
+    // Realizando depósitos
+    println("\n===== DEPÓSITOS =====")
+
+    conta1.depositar(1000.0)
+    conta2.depositar(500.0)
+
+    // Testando operações inválidas
+    println("\n===== TESTES DE ERRO =====")
+
+    try {
+        conta1.depositar(-50.0)
+    } catch (e: IllegalArgumentException) {
+        println("Erro: ${e.message}")
+    }
+
+    try {
+        conta2.sacar(1000.0)
+    } catch (e: IllegalArgumentException) {
+        println("Erro: ${e.message}")
+    }
+
+    // Testando saque exatamente igual ao saldo
+    conta2.sacar(500.0)
+
+    // Aplicando juros
+    println("\n===== JUROS =====")
+
+    conta2.depositar(1000.0)
+    conta2.render_juros(0.05)
+
+    // Transferência
+    println("\n===== TRANSFERÊNCIA =====")
+
+    banco.transferir(
+        conta1,
+        conta2,
+        200.0
+    )
+
+    // Buscando conta
+    println("\n===== BUSCAR CONTA =====")
+
+    val contaEncontrada = banco.buscar_conta(1001)
+
+    if (contaEncontrada != null) {
+        println(
+            "Conta encontrada: ${contaEncontrada.numero}"
+        )
+    }
+
+    // Testando polimorfismo
+    banco.testarPolimorfismo(900.0)
+
+    // Exibindo extratos finais
+    println("\n===== EXTRATOS FINAIS =====")
+
+    conta1.exibir_extrato()
+    conta2.exibir_extrato()
+}
