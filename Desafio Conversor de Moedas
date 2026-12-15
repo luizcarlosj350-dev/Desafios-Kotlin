@@ -1,0 +1,124 @@
+import java.util.Locale
+
+// Função para converter o valor
+fun converter(valorEmReais: Double, cotacao: Double): Double {
+    return valorEmReais / cotacao
+}
+
+fun main() {
+
+    println("================================")
+    println("       CONVERSOR DE MOEDAS       ")
+    println("================================")
+
+    // Entrada do valor em reais
+    print("Digite o valor em reais: R$ ")
+
+    val valorEmReais = readln()
+        .trim()
+        .replace(",", ".")
+        .toDoubleOrNull()
+
+    // Validação do valor
+    if (valorEmReais == null ||
+        !valorEmReais.isFinite() ||
+        valorEmReais <= 0.0) {
+
+        println("ERRO: O valor deve ser maior que zero!")
+        return
+    }
+
+    // Menu de moedas
+    println()
+    println("Escolha a moeda de destino:")
+    println("1 - Dólar")
+    println("2 - Euro")
+    println("3 - Libra")
+
+    print("Digite a opção desejada: ")
+
+    val opcao = readln().trim().toIntOrNull()
+
+    // Definição das cotações
+    val cotacao: Double
+    val simbolo: String
+    val moeda: String
+
+    when (opcao) {
+
+        1 -> {
+            cotacao = 5.00
+            simbolo = "US$"
+            moeda = "Dólar"
+        }
+
+        2 -> {
+            cotacao = 5.50
+            simbolo = "€"
+            moeda = "Euro"
+        }
+
+        3 -> {
+            cotacao = 6.50
+            simbolo = "£"
+            moeda = "Libra"
+        }
+
+        else -> {
+            println("ERRO: Opção inválida!")
+            return
+        }
+    }
+
+    // Realiza a conversão
+    val valorConvertido = converter(
+        valorEmReais,
+        cotacao
+    )
+
+    // Formatação dos valores
+    val locale = Locale.forLanguageTag("pt-BR")
+
+    val reaisFormatado = String.format(
+        locale,
+        "%,.2f",
+        valorEmReais
+    )
+
+    val convertidoFormatado = String.format(
+        locale,
+        "%,.2f",
+        valorConvertido
+    )
+
+    // Exibição do resultado
+    println()
+    println("================================")
+    println("       RESULTADO DA CONVERSÃO    ")
+    println("================================")
+
+    println("Moeda escolhida: $moeda")
+
+    println("Cotação: R$ ${String.format(locale, "%.2f", cotacao)}")
+
+    println()
+    println(
+        "R$ $reaisFormatado equivalem a " +
+        "$simbolo $convertidoFormatado"
+    )
+
+    // Verificação de documentação adicional
+    if (valorConvertido > 1000.0) {
+
+        println()
+        println("ATENÇÃO!")
+        println(
+            "Esta operação exige documentação adicional!"
+        )
+    }
+
+    println()
+    println("================================")
+    println("       CONVERSÃO FINALIZADA      ")
+    println("================================")
+}
