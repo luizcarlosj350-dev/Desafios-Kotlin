@@ -1,0 +1,55 @@
+fun main() {
+
+    println("================================")
+    println("     GASOLINA X ETANOL")
+    println("================================")
+
+    // Entrada do preço da gasolina
+    print("Digite o preço da gasolina: R$ ")
+    val gasolina = readln()
+        .replace(",", ".")
+        .toDoubleOrNull()
+
+    // Entrada do preço do etanol
+    print("Digite o preço do etanol: R$ ")
+    val etanol = readln()
+        .replace(",", ".")
+        .toDoubleOrNull()
+
+    // Validação dos preços
+    if (gasolina == null || etanol == null ||
+        gasolina <= 0 || etanol <= 0) {
+
+        println("Erro! Digite preços válidos.")
+        return
+    }
+
+    // Cálculo da razão
+    val razao = etanol / gasolina
+
+    println()
+    println("================================")
+    println("        RESULTADO")
+    println("================================")
+
+    println("Gasolina: R$ %.2f".format(gasolina))
+    println("Etanol: R$ %.2f".format(etanol))
+    println("Razão: %.2f".format(razao))
+
+    // Verificação do combustível mais econômico
+    when {
+        razao < 0.7 -> {
+            println("O ETANOL é mais econômico!")
+        }
+
+        razao > 0.7 -> {
+            println("A GASOLINA é mais econômica!")
+        }
+
+        else -> {
+            println("Os dois combustíveis têm o mesmo custo-benefício!")
+        }
+    }
+
+    println("================================")
+}
